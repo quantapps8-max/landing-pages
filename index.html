@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pulse — Know where your money goes</title>
+<meta name="description" content="Log expenses in seconds. See where your money goes. No account, no cloud, no tracking — ever.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy:        #0F1120;
+    --navy-mid:    #1A1D35;
+    --blue:        #2D5FA6;
+    --blue-mid:    #3D72C4;
+    --blue-light:  #5B8DD9;
+    --blue-glow:   rgba(45,95,166,0.15);
+    --blue-pale:   rgba(91,141,217,0.2);
+    --text:        #E8E8E0;
+    --text-muted:  rgba(232,232,224,0.5);
+    --card-bg:     #1E2240;
+    --expense-red: #FF5F5F;
+    --income-green:#2E9B6A;
+    --border:      rgba(255,255,255,0.07);
+    --font-display:'Plus Jakarta Sans', sans-serif;
+    --font-body:   'Inter', sans-serif;
+  }
+
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--font-body);
+    background: var(--navy);
+    color: var(--text);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1rem 2.5rem;
+    background: rgba(15,17,32,0.88);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-logo {
+    display: flex; align-items: center; gap: 10px;
+    text-decoration: none;
+  }
+  .nav-logo img { width: 36px; height: 36px; border-radius: 10px; }
+  .nav-logo-text {
+    font-family: var(--font-display);
+    font-weight: 800; font-size: 1.2rem; color: #fff;
+  }
+  .nav-cta {
+    background: var(--blue); color: #fff;
+    font-family: var(--font-display); font-weight: 700; font-size: 0.875rem;
+    padding: 0.55rem 1.35rem; border-radius: 100px;
+    text-decoration: none; transition: background 0.2s;
+  }
+  .nav-cta:hover { background: var(--blue-mid); }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center;
+    padding: 8rem 1.5rem 4rem;
+    position: relative; overflow: hidden;
+  }
+  .hero-bg-glow {
+    position: absolute;
+    width: 700px; height: 700px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(45,95,166,0.12) 0%, transparent 70%);
+    top: 50%; left: 50%; transform: translate(-50%, -60%);
+    pointer-events: none;
+  }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: rgba(45,95,166,0.15);
+    border: 1px solid rgba(91,141,217,0.3);
+    border-radius: 100px;
+    padding: 0.35rem 1rem;
+    font-size: 0.8rem; font-weight: 500; color: var(--blue-light);
+    margin-bottom: 1.75rem;
+  }
+  .hero-badge-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--blue-light); }
+  .hero h1 {
+    font-family: var(--font-display);
+    font-size: clamp(2.75rem, 6vw, 5rem);
+    font-weight: 800; line-height: 1.08; letter-spacing: -0.035em;
+    color: #fff; max-width: 800px; margin-bottom: 1.25rem;
+  }
+  .hero h1 span { color: var(--blue-light); }
+  .hero-sub {
+    font-size: clamp(1rem, 2vw, 1.2rem);
+    color: var(--text-muted); max-width: 500px;
+    line-height: 1.7; margin-bottom: 2.5rem;
+  }
+  .hero-ctas { display: flex; gap: 0.875rem; flex-wrap: wrap; justify-content: center; margin-bottom: 3.5rem; }
+  .btn-primary {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--blue); color: #fff;
+    font-family: var(--font-display); font-weight: 700; font-size: 1rem;
+    padding: 0.875rem 1.75rem; border-radius: 100px;
+    text-decoration: none; transition: background 0.2s, transform 0.2s;
+  }
+  .btn-primary:hover { background: var(--blue-mid); transform: translateY(-1px); }
+  .btn-primary svg { width: 18px; height: 18px; flex-shrink: 0; }
+  .btn-ghost {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: var(--text);
+    font-family: var(--font-display); font-weight: 600; font-size: 1rem;
+    padding: 0.875rem 1.75rem; border-radius: 100px;
+    text-decoration: none; transition: background 0.2s;
+  }
+  .btn-ghost:hover { background: rgba(255,255,255,0.1); }
+
+  /* HERO PHONE */
+  .hero-phone-stage {
+    position: relative; width: 300px;
+  }
+  .hero-phone {
+    width: 300px; height: 600px;
+    background: #F2EFE9;
+    border-radius: 44px;
+    border: 2px solid rgba(255,255,255,0.1);
+    overflow: hidden;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.5), 0 0 60px rgba(45,95,166,0.15);
+    position: relative;
+  }
+  .hero-phone-notch {
+    position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: 110px; height: 30px;
+    background: #0a0c1a;
+    border-radius: 0 0 22px 22px;
+    z-index: 10;
+  }
+  .hero-phone-screen,
+  .mockup-screen {
+    width: 100%; height: 100%; overflow: hidden;
+    /* Matches your app's cream/light background so screenshot sits flush */
+    background: #F2EFE9;
+    display: flex; align-items: flex-start;
+  }
+  .hero-phone-screen img,
+  .mockup-screen img {
+    width: 100%; height: 100%;
+    object-fit: contain; object-position: top center; display: block;
+  }
+
+  /* FLOATING CARDS */
+  .float-card {
+    position: absolute;
+    background: rgba(26,29,53,0.95);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px; padding: 10px 14px;
+    display: flex; align-items: center; gap: 10px;
+    backdrop-filter: blur(8px); white-space: nowrap;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    animation: float 4s ease-in-out infinite;
+  }
+  .float-card:nth-child(2) { animation-delay: -2s; }
+  @keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-6px); }
+  }
+  .float-card-icon {
+    width: 32px; height: 32px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem; flex-shrink: 0;
+  }
+  .float-card-text strong {
+    display: block;
+    font-family: var(--font-display); font-weight: 700; font-size: 0.75rem; color: #fff;
+  }
+  .float-card-text span { font-size: 0.65rem; color: var(--text-muted); }
+
+  /* TRUST ROW */
+  .hero-trust {
+    display: flex; align-items: center; gap: 1.5rem;
+    flex-wrap: wrap; justify-content: center;
+    font-size: 0.82rem; color: var(--text-muted);
+  }
+  .hero-trust-item { display: flex; align-items: center; gap: 6px; }
+  .trust-check {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: rgba(45,95,166,0.2);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .trust-check svg { width: 10px; height: 10px; color: var(--blue-light); }
+
+  /* METRICS */
+  .metrics-section { padding: 0 1.5rem 5rem; }
+  .metrics-grid {
+    max-width: 900px; margin: 0 auto;
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    background: var(--card-bg);
+    border-radius: 24px; border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .metric-cell {
+    padding: 2.5rem 1.5rem; text-align: center;
+    border-right: 1px solid var(--border);
+  }
+  .metric-cell:last-child { border-right: none; }
+  .metric-val {
+    font-family: var(--font-display);
+    font-size: 2.5rem; font-weight: 800; color: var(--blue-light);
+    letter-spacing: -0.04em; line-height: 1;
+  }
+  .metric-label { font-size: 0.85rem; color: var(--text-muted); margin-top: 0.5rem; line-height: 1.4; }
+
+  /* DIVIDER */
+  hr.divider {
+    max-width: 1100px; margin: 0 auto;
+    border: none; border-top: 1px solid var(--border);
+  }
+
+  /* FEATURE SECTIONS */
+  .feature-wrap { max-width: 1100px; margin: 0 auto; }
+  .feature-section {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 5rem; align-items: center;
+    padding: 6rem 2rem;
+    opacity: 0; transform: translateY(36px);
+    transition: opacity 0.65s ease, transform 0.65s ease;
+  }
+  .feature-section.visible { opacity: 1; transform: translateY(0); }
+  .feature-section.flip { direction: rtl; }
+  .feature-section.flip > * { direction: ltr; }
+
+  .feature-eyebrow {
+    font-family: var(--font-display);
+    font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--blue-light); margin-bottom: 0.75rem;
+  }
+  .feature-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 3vw, 2.6rem);
+    font-weight: 800; line-height: 1.15; letter-spacing: -0.025em;
+    color: #fff; margin-bottom: 1rem;
+  }
+  .feature-title span { color: var(--blue-light); }
+  .feature-desc {
+    font-size: 1rem; line-height: 1.75; color: var(--text-muted);
+    max-width: 460px; margin-bottom: 1.5rem;
+  }
+  .feature-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    background: rgba(45,95,166,0.15);
+    border: 1px solid rgba(91,141,217,0.25);
+    color: var(--blue-light);
+    font-size: 0.8rem; font-weight: 500;
+    padding: 0.3rem 0.9rem; border-radius: 100px;
+  }
+
+  /* PHONE MOCKUP */
+  .mockup-wrap { display: flex; justify-content: center; align-items: center; }
+  .mockup-phone {
+    width: 260px; height: 520px;
+    background: #F2EFE9;
+    border-radius: 40px;
+    border: 2px solid rgba(255,255,255,0.09);
+    overflow: hidden;
+    box-shadow: 0 30px 60px rgba(0,0,0,0.4), 0 0 40px rgba(45,95,166,0.1);
+    position: relative;
+  }
+  .mockup-phone::before {
+    content: '';
+    position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: 90px; height: 24px;
+    background: #0a0c1a;
+    border-radius: 0 0 18px 18px;
+    z-index: 10;
+  }
+  /* Subtle inner ring overlay so screenshots look framed */
+  .mockup-phone::after {
+    content: '';
+    position: absolute; inset: 0;
+    border-radius: 38px;
+    box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.06);
+    pointer-events: none; z-index: 11;
+  }
+
+  /* SCREENSHOTS STRIP */
+  .screenshots-section { padding: 4rem 0 5rem; overflow: hidden; }
+  .screenshots-heading {
+    text-align: center;
+    font-family: var(--font-display); font-size: 0.75rem; font-weight: 600;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--text-muted); margin-bottom: 2rem;
+  }
+  .screenshots-track {
+    display: flex; gap: 1.5rem; padding: 1rem 2rem;
+    overflow-x: auto; scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+    justify-content: center; flex-wrap: wrap;
+  }
+  .screenshots-track::-webkit-scrollbar { display: none; }
+  .screenshot-item {
+    flex-shrink: 0; scroll-snap-align: start;
+    width: 195px; height: 422px;
+    border-radius: 36px; overflow: hidden;
+    border: 2px solid rgba(255,255,255,0.1);
+    box-shadow: 0 16px 48px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.04) inset;
+    transition: transform 0.3s ease;
+    background: #12152A;
+    position: relative;
+  }
+  /* Notch on each strip phone */
+  .screenshot-item::before {
+    content: '';
+    position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: 60px; height: 18px;
+    background: #0a0c1a;
+    border-radius: 0 0 14px 14px;
+    z-index: 10;
+  }
+  .screenshot-item:hover { transform: translateY(-8px); }
+  .screenshot-item img {
+    width: 100%; height: 100%;
+    object-fit: contain; object-position: center center; display: block;
+  }
+
+  /* FINAL CTA */
+  .final-cta-wrap { padding: 0 1.5rem 5rem; max-width: 1100px; margin: 0 auto; }
+  .final-cta {
+    background: var(--blue);
+    border-radius: 32px; padding: 5rem 2rem;
+    text-align: center; position: relative; overflow: hidden;
+  }
+  .final-cta h2 {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 5vw, 3.25rem);
+    font-weight: 800; line-height: 1.12; letter-spacing: -0.03em;
+    color: #fff; margin-bottom: 0.875rem;
+  }
+  .final-cta p { font-size: 1.05rem; color: rgba(255,255,255,0.65); margin-bottom: 2.25rem; }
+  .btn-white {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: #fff; color: var(--blue);
+    font-family: var(--font-display); font-weight: 700; font-size: 1rem;
+    padding: 0.875rem 1.75rem; border-radius: 100px;
+    text-decoration: none; transition: opacity 0.2s, transform 0.2s;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+  }
+  .btn-white:hover { opacity: 0.92; transform: translateY(-1px); }
+  .btn-white svg { width: 18px; height: 18px; flex-shrink: 0; }
+  .cta-sub { font-size: 0.8rem; color: rgba(255,255,255,0.4); margin-top: 1rem; }
+
+  /* FOOTER */
+  footer { border-top: 1px solid var(--border); padding: 2rem 2.5rem; }
+  .footer-inner {
+    max-width: 1100px; margin: 0 auto;
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 1rem;
+  }
+  .footer-logo { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+  .footer-logo img { width: 28px; height: 28px; border-radius: 8px; }
+  .footer-logo-text {
+    font-family: var(--font-display); font-weight: 700;
+    font-size: 0.95rem; color: var(--text-muted);
+  }
+  .footer-links { display: flex; gap: 1.5rem; }
+  .footer-links a { font-size: 0.82rem; color: var(--text-muted); text-decoration: none; transition: color 0.2s; }
+  .footer-links a:hover { color: var(--blue-light); }
+  .footer-copy {
+    width: 100%; text-align: center;
+    font-size: 0.75rem; color: rgba(255,255,255,0.2);
+    border-top: 1px solid var(--border); padding-top: 1.25rem; margin-top: 0.5rem;
+  }
+
+  /* SCROLL REVEAL */
+  .reveal {
+    opacity: 0; transform: translateY(28px);
+    transition: opacity 0.65s ease, transform 0.65s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 768px) {
+    nav { padding: 0.875rem 1.25rem; }
+    .feature-section { grid-template-columns: 1fr; gap: 2.5rem; padding: 4rem 1.25rem; }
+    .feature-section.flip { direction: ltr; }
+    .mockup-wrap { order: -1; }
+    .metrics-grid { grid-template-columns: 1fr; }
+    .metric-cell { border-right: none; border-bottom: 1px solid var(--border); }
+    .metric-cell:last-child { border-bottom: none; }
+    .float-card { display: none; }
+    .final-cta { border-radius: 24px; padding: 3.5rem 1.5rem; }
+    .footer-inner { flex-direction: column; align-items: center; text-align: center; }
+  }
+
+  /* DUAL PHONE MOCKUP (Section 03) */
+  .dual-phone-wrap {
+    display: flex; justify-content: center; align-items: center;
+    position: relative; height: 520px; width: 100%;
+    perspective: 1000px;
+  }
+  /* Left phone: angled so its face turns toward viewer from the left */
+  .dual-phone-wrap .phone-left {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-200px) translateY(20px) rotateY(22deg) rotate(-3deg);
+    transform-origin: center center;
+    z-index: 1;
+    filter: brightness(0.82);
+  }
+  /* Right phone: angled so its face turns toward viewer from the right */
+  .dual-phone-wrap .phone-right {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-30px) translateY(-10px) rotateY(-22deg) rotate(3deg);
+    transform-origin: center center;
+    z-index: 2;
+  }
+  .dual-phone-wrap .mockup-phone {
+    width: 220px; height: 440px;
+  }
+
+  /* Google Play badge button */
+  .btn-playstore {
+    display: inline-flex; align-items: center;
+    text-decoration: none;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .btn-playstore:hover { opacity: 0.88; transform: translateY(-1px); }
+  .btn-playstore img { display: block; height: 54px; width: auto; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">
+    <img src="icon-512.png" alt="Pulse icon" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span class="nav-logo-fallback" style="display:none;width:36px;height:36px;border-radius:10px;background:#2D5FA6;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:800;font-size:1rem;color:#fff;">P</span>
+    <span class="nav-logo-text">Pulse</span>
+  </a>
+  <a href="#download" class="nav-cta">Get the app</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg-glow"></div>
+  <div class="hero-badge">
+    <div class="hero-badge-dot"></div>
+    Now on Google Play
+  </div>
+  <h1>Know where your<br><span>money goes.</span></h1>
+  <p class="hero-sub">Log expenses in seconds. See spending patterns at a glance. No account, no cloud, no data collection — ever.</p>
+  <div class="hero-ctas">
+    <a href="https://play.google.com/store" target="_blank" rel="noopener" class="btn-playstore" id="download">
+      <img src="Google_Play_Store_badge_EN.svg" alt="Get it on Google Play" height="54">
+    </a>
+    <a href="#features" class="btn-ghost">See how it works</a>
+  </div>
+
+  <div class="hero-phone-stage">
+    <div class="float-card" style="left:-150px; top:100px;">
+      <div class="float-card-icon" style="background:rgba(45,95,166,0.2);">🔒</div>
+      <div class="float-card-text">
+        <strong>Zero data sent</strong>
+        <span>100% on-device</span>
+      </div>
+    </div>
+    <div class="float-card" style="right:-150px; bottom:130px;">
+      <div class="float-card-icon" style="background:rgba(45,95,166,0.2);">🔥</div>
+      <div class="float-card-text">
+        <strong>10-day streak</strong>
+        <span>Keep it going!</span>
+      </div>
+    </div>
+    <div class="hero-phone">
+      <div class="hero-phone-notch"></div>
+      <div class="hero-phone-screen mockup-screen">
+        <img src="Pulse_HomeScreen.jpg" alt="Pulse home screen" loading="eager" decoding="async">
+      </div>
+    </div>
+  </div>
+
+  <div class="hero-trust" style="margin-top:2.5rem;">
+    <div class="hero-trust-item">
+      <div class="trust-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+      No account required
+    </div>
+    <div class="hero-trust-item">
+      <div class="trust-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+      Log in under 5 seconds
+    </div>
+    <div class="hero-trust-item">
+      <div class="trust-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+      Your data never leaves your phone
+    </div>
+  </div>
+</section>
+
+<!-- METRICS -->
+<section class="metrics-section">
+  <div class="metrics-grid reveal">
+    <div class="metric-cell">
+      <div class="metric-val">0</div>
+      <div class="metric-label">Accounts needed.<br>Open the app and start.</div>
+    </div>
+    <div class="metric-cell">
+      <div class="metric-val">&lt;5s</div>
+      <div class="metric-label">Average transaction<br>entry time</div>
+    </div>
+    <div class="metric-cell">
+      <div class="metric-val">100%</div>
+      <div class="metric-label">Of your data stays<br>on your device</div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- FEATURES -->
+<div id="features">
+  <div class="feature-wrap">
+
+    <!-- 01 PRIVACY -->
+    <div class="feature-section" id="f1">
+      <div class="feature-content">
+        <div class="feature-eyebrow">01 — Privacy first</div>
+        <h2 class="feature-title">Your data lives on<br><span>your phone.</span> Full stop.</h2>
+        <p class="feature-desc">Pulse never touches the internet. No account, no email address, no analytics, no crash reporting. Your transactions are stored in a local database that only you can access — not us, not anyone.</p>
+        <div class="feature-pills">
+          <div class="pill">No internet permissions</div>
+          <div class="pill">No account needed</div>
+          <div class="pill">Zero tracking</div>
+          <div class="pill">SQLite on-device</div>
+        </div>
+      </div>
+      <div class="mockup-wrap">
+        <div class="mockup-phone">
+          <div class="mockup-screen">
+            <img src="Pulse_Onboarding0.jpg" alt="Pulse onboarding screen" loading="lazy" decoding="async">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <!-- 02 SPEED -->
+    <div class="feature-section flip" id="f2">
+      <div class="feature-content">
+        <div class="feature-eyebrow">02 — Frictionless logging</div>
+        <h2 class="feature-title">Log anything in<br><span>under 5 seconds.</span></h2>
+        <p class="feature-desc">Tap the + button, enter the amount on a custom numeric keypad, pick a category, and save. Pulse remembers merchants and suggests categories automatically — so it gets faster every time you use it.</p>
+        <div class="feature-pills">
+          <div class="pill">One-tap entry</div>
+          <div class="pill">Auto-category suggest</div>
+          <div class="pill">Edit or delete anytime</div>
+        </div>
+      </div>
+      <div class="mockup-wrap">
+        <div class="mockup-phone">
+          <div class="mockup-screen">
+            <img src="Pulse_AddExpenseModal.jpg" alt="Pulse add expense" loading="lazy" decoding="async">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <!-- 03 INSIGHTS -->
+    <div class="feature-section" id="f3">
+      <div class="feature-content">
+        <div class="feature-eyebrow">03 — Spending insights</div>
+        <h2 class="feature-title">See exactly <span>where<br>it all goes.</span></h2>
+        <p class="feature-desc">Monthly summaries, daily spending calendars, trend charts, and category breakdowns — all rendered instantly from data that never leaves your phone. No loading, no server round-trips.</p>
+        <div class="feature-pills">
+          <div class="pill">Daily calendar view</div>
+          <div class="pill">Spending trend chart</div>
+          <div class="pill">Category breakdown</div>
+        </div>
+      </div>
+      <div class="dual-phone-wrap mockup-wrap">
+        <div class="phone-left">
+          <div class="mockup-phone">
+            <div class="mockup-screen">
+              <img src="Pulse_InsightSpendTrend.jpg" alt="Pulse spend trend" loading="lazy" decoding="async">
+            </div>
+          </div>
+        </div>
+        <div class="phone-right">
+          <div class="mockup-phone">
+            <div class="mockup-screen">
+              <img src="Pulse_InsightsCal.jpg" alt="Pulse calendar insights" loading="lazy" decoding="async">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <!-- 04 BACKUP -->
+    <div class="feature-section flip" id="f4">
+      <div class="feature-content">
+        <div class="feature-eyebrow">04 — Backup &amp; export</div>
+        <h2 class="feature-title">Your backup,<br><span>your storage.</span></h2>
+        <p class="feature-desc">Export a complete encrypted backup of your transactions to any app — email, Google Drive, USB. Restore in one tap. You choose where it lives, not us. AES-256 encrypted, password protected.</p>
+        <div class="feature-pills">
+          <div class="pill">AES-256 encrypted</div>
+          <div class="pill">Any share target</div>
+          <div class="pill">One-tap restore</div>
+          <div class="pill">CSV export</div>
+        </div>
+      </div>
+      <div class="mockup-wrap">
+        <div class="mockup-phone">
+          <div class="mockup-screen">
+            <img src="Pulse_DataBackup.jpg" alt="Pulse data backup" loading="lazy" decoding="async">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <!-- 05 MERCHANT MEMORY -->
+    <div class="feature-section" id="f5">
+      <div class="feature-content">
+        <div class="feature-eyebrow">05 — Smart memory</div>
+        <h2 class="feature-title">Learns your habits.<br><span>Automatically.</span></h2>
+        <p class="feature-desc">Type "Woolworths" once and Pulse remembers it's Groceries. Type "Uber" and it's Transport. Every merchant you log teaches Pulse to categorise faster next time — zero manual setup required.</p>
+        <div class="feature-pills">
+          <div class="pill">Learns from notes</div>
+          <div class="pill">Instant suggestions</div>
+          <div class="pill">Always editable</div>
+        </div>
+      </div>
+      <div class="mockup-wrap">
+        <div class="mockup-phone">
+          <div class="mockup-screen">
+            <img src="Pulse_InsightsCategories.jpg" alt="Pulse spending categories" loading="lazy" decoding="async">
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- SCREENSHOTS STRIP -->
+<section class="screenshots-section reveal">
+  <div class="screenshots-heading">Every screen, built for clarity</div>
+  <div class="screenshots-track">
+    <div class="screenshot-item"><img src="Pulse_Dark_Home.jpg" alt="Home screen" loading="lazy" decoding="async"></div>
+    <div class="screenshot-item"><img src="Pulse_Dark_History.jpg" alt="History screen" loading="lazy" decoding="async"></div>
+    <div class="screenshot-item"><img src="Pulse_Dark_InsightsCategories.jpg" alt="Insights categories" loading="lazy" decoding="async"></div>
+    <div class="screenshot-item"><img src="Pulse_DarkCustomCatergories.jpg" alt="Custom categories" loading="lazy" decoding="async"></div>
+    <div class="screenshot-item"><img src="Pulse_DarkSettings_AccountBudget.jpg" alt="Settings and budget" loading="lazy" decoding="async"></div>
+  </div>
+</section>
+
+<!-- FINAL CTA -->
+<div class="final-cta-wrap">
+  <div class="final-cta reveal">
+    <h2>Start tracking.<br>No sign-up required.</h2>
+    <p>Free to download. Your data is yours, always.</p>
+    <a href="https://play.google.com/store" target="_blank" rel="noopener" class="btn-playstore">
+      <img src="Google_Play_Store_badge_EN.svg" alt="Get it on Google Play" height="54">
+    </a>
+    <div class="cta-sub">Android · Free · No account needed</div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <a href="#" class="footer-logo">
+      <img src="icon-512.png" alt="Pulse">
+      <span class="footer-logo-text">Pulse</span>
+    </a>
+    <div class="footer-links">
+      <a href="https://gist.github.com/quantapps8-max/1d3e082424ea3c01d33c646fdd594722">Privacy Policy</a>
+      <a href="https://gist.github.com/quantapps8-max/5344dfcb2e82d4af74b7bad5ef517846">Terms</a>
+      <a href="https://play.google.com/store" target="_blank" rel="noopener">Google Play ↗</a>
+    </div>
+    <div class="footer-copy">© 2026 Quantapps · Made in Australia 🇦🇺</div>
+  </div>
+</footer>
+
+<script>
+  // Scroll reveal
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); }
+    });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.feature-section, .reveal').forEach(el => io.observe(el));
+
+  // Graceful fallback for missing screenshots
+  // Generates a dark gradient placeholder so broken images don't show browser icons
+  document.querySelectorAll('.mockup-screen img, .hero-phone-screen img, .screenshot-item img').forEach(img => {
+    img.addEventListener('error', function() {
+      this.style.display = 'none';
+      const parent = this.parentElement;
+      if (parent && !parent.querySelector('.img-placeholder')) {
+        const ph = document.createElement('div');
+        ph.className = 'img-placeholder';
+        ph.style.cssText = 'width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:linear-gradient(170deg,#1a2040 0%,#0f1120 100%);';
+        ph.innerHTML = '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="rgba(91,141,217,0.3)" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>';
+        parent.appendChild(ph);
+      }
+    });
+  });
+</script>
+</body>
+</html>
